@@ -1,0 +1,62 @@
+{%- comment -%}
+  GA4 — base config + enhanced ecommerce events
+  Render this inside <head> in theme.liquid:
+    {% render 'ga4-events' %}
+  Set your measurement ID below.
+{%- endcomment -%}
+
+{%- assign ga4_measurement_id = '' -%}{%- comment -%} ← set your G-XXXXXXX ID here {%- endcomment -%}
+
+{%- if ga4_measurement_id != blank -%}
+<!-- GA4 (managed by shopify-tracking-toolkit) -->
+<script async src="https://www.googletagmanager.com/gtag/js?id={{ ga4_measurement_id }}"></script>
+<script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+
+  gtag('consent', 'default', {
+    'ad_storage': 'denied',
+    'ad_user_data': 'denied',
+    'ad_personalization': 'denied',
+    'analytics_storage': 'granted'
+  });
+
+  gtag('config', '{{ ga4_measurement_id }}', {
+    send_page_view: true,
+    currency: '{{ cart.currency.iso_code | default: "USD" }}'
+  });
+
+  {%- if template contains 'product' and product -%}
+  gtag('event', 'view_item', {
+    currency: '{{ cart.currency.iso_code }}',
+    value: {{ product.price | money_without_currency | replace: ',', '' }},
+    items: [{
+      item_id: '{{ product.id }}',
+      item_name: {{ product.title | json }},
+      item_brand: {{ product.vendor | json }},
+      item_category: {{ product.type | json }},
+      price: {{ product.price | money_without_currency | replace: ',', '' }}
+    }]
+  });
+  {%- endif -%}
+
+  {%- if template contains 'cart' and cart.item_count > 0 -%}
+  gtag('event', 'view_cart', {
+    currency: '{{ cart.currency.iso_code }}',
+    value: {{ cart.total_price | money_without_currency | replace: ',', '' }},
+    items: [
+      {%- for item in cart.items -%}
+      {
+        item_id: '{{ item.product_id }}',
+        item_name: {{ item.product.title | json }},
+        item_variant: {{ item.variant.title | json }},
+        price: {{ item.price | money_without_currency | replace: ',', '' }},
+        quantity: {{ item.quantity }}
+      }{%- unless forloop.last -%},{%- endunless -%}
+      {%- endfor -%}
+    ]
+  });
+  {%- endif -%}
+</script>
+{%- endif -%}
